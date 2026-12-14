@@ -1,3 +1,10 @@
 name = "vendeplus-community"
 pages_build_output_dir = "./dist"
 compatibility_date = "2026-12-14"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vendeplus-community-db"
+database_id = "5e9c8962-4428-4d84-97a8-71d6800e1690"
+migrations_dir = "migrations"
+preview_database_id = "DB"
