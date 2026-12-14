@@ -14,17 +14,22 @@ export async function readJson(r:Request,max=8192):Promise<Record<string,unknown
 }
 function b64(b:Uint8Array):string{let s="";for(const x of b)s+=String.fromCharCode(x);return btoa(s).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_")}
 function unb64(s:string):Uint8Array{const v=s.replace(/-/g,"+").replace(/_/g,"/");return Uint8Array.from(atob(v+"=".repeat((4-v.length%4)%4)),c=>c.charCodeAt(0))}
+function asArrayBuffer(bytes:Uint8Array):ArrayBuffer {
+ const buffer = new ArrayBuffer(bytes.byteLength);
+ new Uint8Array(buffer).set(bytes);
+ return buffer;
+}
 async function sha(s:string):Promise<string>{return b64(new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(s))))}
 async function hmac(s:string,secret:string):Promise<string>{const k=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64(new Uint8Array(await crypto.subtle.sign("HMAC",k,enc.encode(s))))}
 export async function hashPassword(password:string):Promise<string>{
  const salt=crypto.getRandomValues(new Uint8Array(16)),key=await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveBits"]);
- const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations:ITERATIONS},key,256);
+ const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:asArrayBuffer(salt),iterations:ITERATIONS},key,256);
  return `pbkdf2-sha256$${ITERATIONS}$${b64(salt)}$${b64(new Uint8Array(bits))}`;
 }
 export async function verifyPassword(password:string,stored:string):Promise<boolean>{
  const [alg,it,saltText,hashText]=stored.split("$"),iterations=Number(it);
  if(alg!=="pbkdf2-sha256"||!Number.isInteger(iterations)||iterations<100000||iterations>1000000||!saltText||!hashText)return false;
- try{const salt=unb64(saltText),expected=unb64(hashText),key=await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveBits"]),bits=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations},key,expected.length*8));if(bits.length!==expected.length)return false;let d=0;for(let i=0;i<bits.length;i++)d|=bits[i]^expected[i];return d===0}catch{return false}
+ try{const salt=unb64(saltText),expected=unb64(hashText),key=await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveBits"]),bits=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:asArrayBuffer(salt),iterations},key,expected.length*8));if(bits.length!==expected.length)return false;let d=0;for(let i=0;i<bits.length;i++)d|=bits[i]^expected[i];return d===0}catch{return false}
 }
 export async function rateLimit(env:AuthEnv,r:Request,scope:string,identity:string):Promise<boolean>{
  if(!env.AUTH_RATE_LIMIT_SECRET||env.AUTH_RATE_LIMIT_SECRET.length<32)throw new Error("AUTH_RATE_LIMIT_SECRET missing or too short");
