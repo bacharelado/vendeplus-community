@@ -1,4 +1,4 @@
-import { type AuthEnv, createSession, json, methodNotAllowed, normalizeEmail, rateLimit, readJson, sessionCookie, validMutationRequest, verifyPassword } from "../../_shared/auth";
+import { type AuthEnv, createSession, json, normalizeEmail, rateLimit, readJson, sessionCookie, validMutationRequest, verifyPassword } from "../../_shared/auth";
 const DUMMY="pbkdf2-sha256$310000$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 export const onRequestPost:PagesFunction<AuthEnv>=async({request,env})=>{
  if(!validMutationRequest(request))return json({error:"Origem não permitida."},403);
@@ -12,4 +12,3 @@ export const onRequestPost:PagesFunction<AuthEnv>=async({request,env})=>{
  const token=await createSession(env,account.id);
  return json({account:{id:account.id,email:account.email,displayName:account.display_name,role:account.role,sellerStatus:account.seller_status}},200,{"Set-Cookie":sessionCookie(token)});
 };
-export const onRequest:PagesFunction<AuthEnv>=({request})=>request.method==="OPTIONS"?new Response(null,{status:204,headers:{Allow:"POST, OPTIONS"}}):methodNotAllowed("POST, OPTIONS");
