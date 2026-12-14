@@ -34,13 +34,13 @@ class InitialSchemaTests(unittest.TestCase):
         role = self.db.execute("SELECT role FROM accounts WHERE id='seller-1'").fetchone()[0]
         self.assertEqual(role, "seller")
 
-    def test_rejects_invalid_role_and_invalid_listing_price(self):
+    def test_rejects_unknown_role_and_invalid_listing_price(self):
         self.db.execute(
             "INSERT INTO sellers(id, display_name, whatsapp) VALUES ('seller-1', 'Vendedor', '5592999999999')"
         )
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute(
-                "INSERT INTO accounts(id, email, password_hash, role) VALUES ('seller-1', 'seller@example.invalid', 'hash', 'admin')"
+                "INSERT INTO accounts(id, email, password_hash, role) VALUES ('seller-1', 'seller@example.invalid', 'hash', 'superuser')"
             )
         self.db.execute(
             "INSERT INTO accounts(id, email, password_hash) VALUES ('seller-1', 'seller@example.invalid', 'hash')"
