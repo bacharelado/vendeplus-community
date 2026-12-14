@@ -21,5 +21,7 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Validate D1 schema
+        run: python3 tests/schema_test.py
       - name: Typecheck and build
         run: npm run build
