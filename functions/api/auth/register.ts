@@ -1,4 +1,4 @@
-import { type AuthEnv, hashPassword, json, methodNotAllowed, normalizeEmail, rateLimit, readJson, sessionCookie, createSession, validMutationRequest } from "../../_shared/auth";
+import { type AuthEnv, hashPassword, json, normalizeEmail, rateLimit, readJson, sessionCookie, createSession, validMutationRequest } from "../../_shared/auth";
 export const onRequestPost:PagesFunction<AuthEnv>=async({request,env})=>{
  if(!validMutationRequest(request))return json({error:"Origem não permitida."},403);
  const body=await readJson(request);if(!body)return json({error:"Envie dados JSON válidos."},400);
@@ -10,4 +10,3 @@ export const onRequestPost:PagesFunction<AuthEnv>=async({request,env})=>{
  const token=await createSession(env,id);
  return json({account:{id,email,displayName:name,role:"seller",sellerStatus:"pending"},message:"Conta criada. O perfil de vendedor precisa ser ativado antes de publicar."},201,{"Set-Cookie":sessionCookie(token)});
 };
-export const onRequest:PagesFunction<AuthEnv>=({request})=>request.method==="OPTIONS"?new Response(null,{status:204,headers:{Allow:"POST, OPTIONS"}}):methodNotAllowed("POST, OPTIONS");
